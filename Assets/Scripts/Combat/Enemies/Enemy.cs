@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
@@ -38,6 +39,17 @@ namespace MyFPS.Combat
 
         /// <summary>Every living enemy, used to keep firing positions spread out.</summary>
         public static IReadOnlyList<Enemy> Active => s_active;
+
+        /// <summary>Raised when an enemy dies, after it has left Active (so Active.Count is the number still alive).</summary>
+        public static event Action<Enemy> Died;
+
+        // Static state survives Play mode when domain reload is disabled, so clear it on every start
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            s_active.Clear();
+            Died = null;
+        }
 
         private HealthComponent _health;
         private NavMeshAgent _agent;
@@ -189,6 +201,8 @@ namespace MyFPS.Combat
         private void HandleDeath(Vector3 hitPoint, Vector3 hitNormal)
         {
             ChangeState(null); // clear state on death
+            s_active.Remove(this);
+            Died?.Invoke(this);
             Destroy(gameObject);
         }
     }

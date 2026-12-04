@@ -36,6 +36,12 @@ namespace MyFPS.Game
             StartRound();
         }
 
+        /// <summary>
+        /// Hands the round start over to someone else (GameFlowManager starts it when its countdown says GO).
+        /// Must be called before Start() runs, e.g. from Awake or a sceneLoaded callback.
+        /// </summary>
+        public void DisableAutoStart() => _startOnPlay = false;
+
         [ContextMenu("Start Round")]
         public void StartRound()
         {
