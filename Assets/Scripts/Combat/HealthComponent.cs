@@ -15,6 +15,15 @@ namespace MyFPS.Combat
         // Subscribe to these from your enemy/barrel/etc.
         public event Action<float, float> OnHealthChanged; // (current, max)
         public event Action<Vector3, Vector3> OnDeath;     // (hitPoint, hitNormal)
+        /// <summary>Every hit taken while alive, also the ones Invulnerable blocks: (amount, hitPoint, hitNormal).</summary>
+        public event Action<float, Vector3, Vector3> OnDamaged;
+
+        /// <summary>Hits still raise OnDamaged (so feedback plays) but take no health.</summary>
+        public bool Invulnerable { get; set; }
+
+        public float CurrentHealth => _currentHealth;
+        public float MaxHealth => _maxHealth;
+        public bool IsDead => _isDead;
 
         private float _currentHealth;
         private bool _isDead;
@@ -37,6 +46,9 @@ namespace MyFPS.Combat
         {
             killed = false;
             if (_isDead) return false; // guard against overkill calls
+
+            OnDamaged?.Invoke(amount, hitPoint, hitNormal);
+            if (Invulnerable) return true;
 
             _currentHealth = Mathf.Max(0f, _currentHealth - amount);
             OnHealthChanged?.Invoke(_currentHealth, _maxHealth);
