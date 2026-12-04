@@ -183,6 +183,9 @@ namespace MyFPS.Weapons
 
         public WeaponState GetWeaponState(){ return(_state); }
 
+        public int CurrentAmmo => _currentAmmo;
+        public int MagazineSize => _data.magazineSize;
+
         #endregion
 
         #region Fire Logic
