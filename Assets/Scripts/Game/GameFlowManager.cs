@@ -9,6 +9,8 @@ namespace MyFPS.Game
     /// <summary>
     /// Level flow: 3-2-1-GO countdown (player frozen, can still look around) → kill every enemy →
     /// "well played" message and the RestartCube appears → shoot it to reload the level.
+    /// A run timer starts on GO and stops on the last kill; the best time per level is saved (see BestTimes).
+    /// Runs played in invincible mode are timed but never saved as a record.
     ///
     /// Added automatically to any scene that has enemies (see Install), so nothing needs to be placed by hand.
     /// Put one in the scene yourself to tweak its settings or to point it at a specific restart cube;
@@ -31,11 +33,24 @@ namespace MyFPS.Game
         [Tooltip("Pause between the last kill and the victory message, so the kill feedback reads first.")]
         [SerializeField, Min(0f)] private float _victoryDelay = 0.6f;
 
+        [Header("Run Timer")]
+        [Tooltip("Real time, so hit-stop and kill slow-mo don't change the clock.")]
+        [SerializeField] private bool _timerUsesRealTime = true;
+
         private GameHUD _hud;
         private RoundManager _round;
         private InputManager _input;
         private int _total;
         private bool _won;
+
+        private string _level;
+        private float _runStart;
+        private float _runTime;
+        private bool _timerRunning;
+        private bool _timed; // the last kill stopped a running clock, so _runTime is a real clear time
+        private PlayerHealth _player;
+
+        private float Now => _timerUsesRealTime ? Time.unscaledTime : Time.time;
 
         #region Auto-install
 
@@ -89,12 +104,22 @@ namespace MyFPS.Game
         }
 
         private void OnEnable() => Enemy.Died += HandleEnemyDied;
-        private void OnDisable() => Enemy.Died -= HandleEnemyDied;
+
+        private void OnDisable()
+        {
+            Enemy.Died -= HandleEnemyDied;
+            if (_player != null) _player.Died -= HandlePlayerDied;
+        }
 
         private IEnumerator Start()
         {
             _total = Enemy.Active.Count;
             _hud.SetEnemyCount(_total, _total);
+
+            _level = SceneManager.GetActiveScene().name;
+            _hud.ShowTimer(BestTimes.Get(_level), PlayerHealth.InvincibleMode);
+            _player = FindAnyObjectByType<PlayerHealth>();
+            if (_player != null) _player.Died += HandlePlayerDied;
 
             if (_freezePlayerDuringCountdown) SetPlayerFrozen(true);
 
@@ -107,6 +132,22 @@ namespace MyFPS.Game
             _hud.ShowCountdown("GO!", true);
             if (_freezePlayerDuringCountdown) SetPlayerFrozen(false);
             _round?.StartRound();
+            _runStart = Now;
+            _timerRunning = !_won && (_player == null || !_player.IsDead);
+        }
+
+        private void Update()
+        {
+            if (!_timerRunning) return;
+            _runTime = Now - _runStart;
+            _hud.SetTimer(_runTime);
+        }
+
+        private void HandlePlayerDied()
+        {
+            if (!_timerRunning) return;
+            _timerRunning = false;
+            _hud.StopTimer(failed: true);
         }
 
         private void HandleEnemyDied(Enemy enemy)
@@ -118,6 +159,15 @@ namespace MyFPS.Game
             if (remaining == 0 && !_won)
             {
                 _won = true;
+                if (_timerRunning)
+                {
+                    // Stop the clock on the kill itself, not after the victory delay
+                    _timerRunning = false;
+                    _timed = true;
+                    _runTime = Now - _runStart;
+                    _hud.SetTimer(_runTime);
+                    _hud.StopTimer(failed: false);
+                }
                 StartCoroutine(VictoryRoutine());
             }
         }
@@ -126,7 +176,18 @@ namespace MyFPS.Game
         {
             yield return new WaitForSecondsRealtime(_victoryDelay);
             _round?.EndRound();
-            _hud.ShowVictory();
+
+            if (_timed)
+            {
+                float? previousBest = BestTimes.Get(_level);
+                bool invincible = PlayerHealth.InvincibleMode;
+                bool record = !invincible && BestTimes.Submit(_level, _runTime);
+                _hud.ShowVictory(_runTime, previousBest, record, invincible);
+            }
+            else
+            {
+                _hud.ShowVictory();
+            }
             if (_restartCube != null) _restartCube.SetActive(true);
         }
 
