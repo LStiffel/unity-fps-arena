@@ -10,8 +10,10 @@ namespace MyFPS.UI
     /// Game HUD, built entirely at runtime on its own overlay canvas (no prefab or sprite needed):
     ///   - top: enemies remaining, with a punch / shake / red flash / floating "-1" on every kill
     ///   - bottom right: ammo, punches on each shot, turns orange when low, shows reload state
-    ///   - centre: 3-2-1-GO countdown, then the victory message (stays until the level restarts)
-    /// GameFlowManager creates it and drives the enemy counter, countdown and victory; ammo is self-driven
+    ///   - top left: run timer and the level's best time; turns orange once the run is slower than the record
+    ///   - centre: 3-2-1-GO countdown, then the victory message with the clear time and how it compares to
+    ///     the record (stays until the level restarts)
+    /// GameFlowManager creates it and drives the enemy counter, timer, countdown and victory; ammo is self-driven
     /// from the player's WeaponController.
     /// </summary>
     public class GameHUD : MonoBehaviour
@@ -23,6 +25,9 @@ namespace MyFPS.UI
         [SerializeField] private Color _goldColor = new Color(1f, 0.78f, 0.22f);
         [SerializeField] private Color _lowAmmoColor = new Color(1f, 0.45f, 0.15f);
         [SerializeField] private Color _goColor = new Color(0.4f, 1f, 0.5f);
+        [SerializeField] private Color _behindRecordColor = new Color(1f, 0.45f, 0.15f);
+        [SerializeField] private Color _timerFailedColor = new Color(1f, 0.3f, 0.25f, 0.7f);
+        [SerializeField] private Color _invincibleColor = new Color(0.55f, 0.8f, 1f);
 
         [Header("Enemy Counter Juice")]
         [SerializeField] private float _killPunchScale = 1.7f;
@@ -59,6 +64,14 @@ namespace MyFPS.UI
         private float _fireTimer = -1f;
         private bool _reloading;
 
+        // Run timer
+        private RectTransform _timerRoot;
+        private TextMeshProUGUI _timerText;
+        private TextMeshProUGUI _bestText;
+        private float? _bestTime;
+        private bool _timerFailed;
+        private float _timerPunch = -1f;
+
         // Countdown
         private TextMeshProUGUI _countdown;
         private float _countdownTimer = -1f;
@@ -68,6 +81,9 @@ namespace MyFPS.UI
         private RectTransform _victoryRoot;
         private TextMeshProUGUI _victoryTitle;
         private TextMeshProUGUI _victorySub;
+        private TextMeshProUGUI _victoryTime;
+        private TextMeshProUGUI _victoryResult;
+        private bool _victoryRecord;
         private float _victoryTimer = -1f;
 
         private RectTransform _canvasRect;
@@ -87,6 +103,7 @@ namespace MyFPS.UI
 
             BuildEnemyCounter();
             BuildAmmo();
+            BuildTimer();
             BuildCountdown();
             BuildVictory();
         }
@@ -141,6 +158,28 @@ namespace MyFPS.UI
             root.gameObject.SetActive(false); // shown once a weapon is found
         }
 
+        private void BuildTimer()
+        {
+            _timerRoot = NewRect("Timer", _canvasRect, new Vector2(0f, 1f), new Vector2(60f, -40f), new Vector2(420f, 140f));
+
+            TextMeshProUGUI label = NewText("Label", _timerRoot, 22f, TextAlignmentOptions.Left, FontStyles.Bold);
+            Place(label.rectTransform, new Vector2(0f, 1f), Vector2.zero, new Vector2(420f, 30f));
+            label.characterSpacing = 12f;
+            label.color = _dimColor;
+            label.text = "TIME";
+
+            _timerText = NewText("Time", _timerRoot, 64f, TextAlignmentOptions.Left, FontStyles.Bold);
+            Place(_timerText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, -28f), new Vector2(420f, 72f));
+            _timerText.rectTransform.pivot = new Vector2(0f, 0.5f); // punch from the left edge, not the corner
+            _timerText.rectTransform.anchoredPosition = new Vector2(0f, -64f);
+
+            _bestText = NewText("Best", _timerRoot, 26f, TextAlignmentOptions.Left, FontStyles.Bold);
+            Place(_bestText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, -104f), new Vector2(420f, 34f));
+            _bestText.color = _dimColor;
+
+            _timerRoot.gameObject.SetActive(false); // shown once GameFlowManager starts the level
+        }
+
         private void BuildCountdown()
         {
             _countdown = NewText("Countdown", _canvasRect, 220f, TextAlignmentOptions.Center, FontStyles.Bold);
@@ -159,8 +198,17 @@ namespace MyFPS.UI
             _victoryTitle.outlineWidth = 0.2f;
             _victoryTitle.text = "WELL PLAYED!";
 
+            _victoryTime = NewText("Time", _victoryRoot, 72f, TextAlignmentOptions.Center, FontStyles.Bold);
+            Place(_victoryTime.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -65f), new Vector2(1400f, 90f));
+            _victoryTime.text = "";
+
+            _victoryResult = NewText("Result", _victoryRoot, 40f, TextAlignmentOptions.Center, FontStyles.Bold);
+            Place(_victoryResult.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -130f), new Vector2(1400f, 56f));
+            _victoryResult.characterSpacing = 4f;
+            _victoryResult.text = "";
+
             _victorySub = NewText("Subtitle", _victoryRoot, 38f, TextAlignmentOptions.Center, FontStyles.Bold);
-            Place(_victorySub.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -70f), new Vector2(1400f, 60f));
+            Place(_victorySub.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -200f), new Vector2(1400f, 60f));
             _victorySub.text = "Shoot the <color=#FFC738>golden cube</color> to restart";
 
             _victoryRoot.gameObject.SetActive(false);
@@ -196,11 +244,77 @@ namespace MyFPS.UI
             _countdownTimer = 0f;
         }
 
-        public void ShowVictory()
+        /// <summary>Shows the timer at 0 with the level's best time (null if never cleared).</summary>
+        public void ShowTimer(float? bestTime, bool invincible)
+        {
+            _bestTime = bestTime;
+            _timerFailed = false;
+            _timerRoot.gameObject.SetActive(true);
+            SetTimer(0f);
+
+            if (invincible) { _bestText.text = "INVINCIBLE · NOT RANKED"; _bestText.color = _invincibleColor; }
+            else if (bestTime.HasValue) { _bestText.text = "BEST  " + Mono(Game.BestTimes.Format(bestTime.Value)); _bestText.color = _dimColor; }
+            else { _bestText.text = "NO RECORD YET"; _bestText.color = _dimColor; }
+        }
+
+        public void SetTimer(float seconds)
+        {
+            _timerText.text = Mono(Game.BestTimes.Format(seconds));
+            if (_timerFailed) return;
+            bool behind = _bestTime.HasValue && seconds > _bestTime.Value;
+            _timerText.color = behind ? _behindRecordColor : _textColor;
+        }
+
+        /// <summary>Freezes the timer: punches on a clear, dims to red when the player died.</summary>
+        public void StopTimer(bool failed)
+        {
+            _timerFailed = failed;
+            if (failed) _timerText.color = _timerFailedColor;
+            else _timerPunch = 0f;
+        }
+
+        /// <summary>Victory without a time (the level was cleared before the clock started).</summary>
+        public void ShowVictory() => ShowVictory(null, null, false, false);
+
+        /// <summary>Victory with the clear time and how it compares to the best time before this run.</summary>
+        public void ShowVictory(float? time, float? previousBest, bool newRecord, bool invincible)
         {
             _countdown.gameObject.SetActive(false);
             _victoryRoot.gameObject.SetActive(true);
             _victoryTimer = 0f;
+            _victoryRecord = newRecord;
+
+            if (!time.HasValue)
+            {
+                _victoryTime.text = "";
+                _victoryResult.text = "";
+                return;
+            }
+
+            string clear = Game.BestTimes.Format(time.Value);
+            _victoryTime.text = Mono(clear);
+
+            if (invincible)
+            {
+                _victoryResult.text = "Invincible run · not recorded";
+                _victoryResult.color = _invincibleColor;
+            }
+            else if (newRecord)
+            {
+                _victoryResult.text = previousBest.HasValue
+                    ? $"NEW RECORD!  <size=80%>-{Game.BestTimes.Format(previousBest.Value - time.Value)}</size>"
+                    : "NEW RECORD!";
+                _victoryResult.color = _goldColor;
+                _timerText.color = _goldColor;
+                _bestText.text = "BEST  " + Mono(clear);
+                _bestText.color = _goldColor;
+            }
+            else
+            {
+                float gap = time.Value - previousBest.GetValueOrDefault();
+                _victoryResult.text = $"+{Game.BestTimes.Format(gap)} behind your best ({Game.BestTimes.Format(previousBest.GetValueOrDefault())})";
+                _victoryResult.color = _behindRecordColor;
+            }
         }
 
         #endregion
@@ -270,6 +384,7 @@ namespace MyFPS.UI
             float dt = Time.unscaledDeltaTime;
             AnimateEnemyCounter(dt);
             AnimateAmmo(dt);
+            AnimateTimer(dt);
             AnimateCountdown(dt);
             AnimateVictory(dt);
         }
@@ -326,6 +441,20 @@ namespace MyFPS.UI
             if (t >= 1f) _fireTimer = -1f;
         }
 
+        private void AnimateTimer(float dt)
+        {
+            if (_timerPunch < 0f) return;
+            _timerPunch += dt;
+            float t = Mathf.Clamp01(_timerPunch / 0.35f);
+            float decay = (1f - t) * (1f - t);
+            _timerText.rectTransform.localScale = Vector3.one * (1f + 0.35f * decay * Mathf.Cos(t * Mathf.PI * 2f));
+            if (t >= 1f)
+            {
+                _timerPunch = -1f;
+                _timerText.rectTransform.localScale = Vector3.one;
+            }
+        }
+
         private void AnimateCountdown(float dt)
         {
             if (_countdownTimer < 0f) return;
@@ -365,8 +494,21 @@ namespace MyFPS.UI
             title.a = Mathf.Clamp01(pop * 2f);
             _victoryTitle.color = title;
 
-            // Subtitle fades in after the slam, then pulses gently so the eye keeps coming back to it
-            float sub = Mathf.Clamp01((_victoryTimer - 0.4f) / 0.4f);
+            // Clear time fades in after the title, then the record line slams in
+            Color time = _textColor;
+            time.a = Mathf.Clamp01((_victoryTimer - 0.35f) / 0.3f);
+            _victoryTime.color = time;
+
+            float result = Mathf.Clamp01((_victoryTimer - 0.75f) / 0.25f);
+            Color r = _victoryResult.color;
+            r.a = result;
+            _victoryResult.color = r;
+            float resultScale = Mathf.Lerp(_victoryRecord ? 2.2f : 1.3f, 1f, 1f - (1f - result) * (1f - result) * (1f - result));
+            if (_victoryRecord && result >= 1f) resultScale = 1f + 0.06f * Mathf.Sin(_victoryTimer * 6f);
+            _victoryResult.rectTransform.localScale = Vector3.one * resultScale;
+
+            // Subtitle fades in last, then pulses gently so the eye keeps coming back to it
+            float sub = Mathf.Clamp01((_victoryTimer - 1.1f) / 0.4f);
             Color s = _textColor;
             s.a = sub * Mathf.Lerp(0.65f, 1f, 0.5f + 0.5f * Mathf.Sin(_victoryTimer * 4f));
             _victorySub.color = s;
@@ -375,6 +517,9 @@ namespace MyFPS.UI
         #endregion
 
         #region Helpers
+
+        // Fixed-width digits so the running clock doesn't jitter sideways
+        private static string Mono(string time) => $"<mspace=0.6em>{time}</mspace>";
 
         private static string FormatEnemies(int remaining, int total) =>
             $"{remaining}<size=55%><alpha=#99> / {total}</size>";
