@@ -50,7 +50,8 @@ namespace MyFPS.Game
         private bool _timed; // the last kill stopped a running clock, so _runTime is a real clear time
         private PlayerHealth _player;
 
-        private float Now => _timerUsesRealTime ? Time.unscaledTime : Time.time;
+        // Real time minus the web build's "Click to play" pauses, which freeze the game
+        private float Now => _timerUsesRealTime ? Time.unscaledTime - ClickToPlay.TotalPausedTime : Time.time;
 
         #region Auto-install
 

@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.VFX;
 using MyFPS.Feel;
+using MyFPS.Combat;
 
 namespace MyFPS.Weapons
 {
@@ -73,6 +74,7 @@ namespace MyFPS.Weapons
 
         private GameObject _muzzleFlashInstance;
         private VisualEffect _muzzleFlashVFX;
+        private ParticleSystem _muzzleFlashFallback; // used instead of the VFX Graph where it can't run (WebGL)
 
         #endregion
 
@@ -86,9 +88,12 @@ namespace MyFPS.Weapons
             _sway = GetComponent<WeaponSway>();
             _animator = GetComponentInChildren<Animator>();
             _muzzleFlashInstance = Instantiate(_data.muzzleFlashPrefab, _muzzlePoint.position, _muzzlePoint.rotation, _muzzlePoint);
-            _muzzleFlashVFX = _muzzleFlashInstance.GetComponentInChildren<VisualEffect>();
-
-            _muzzleFlashVFX.Stop(); // ensure it's not playing on start
+            _muzzleFlashFallback = VfxFallback.Apply(_muzzleFlashInstance, VfxFallback.Style.MuzzleFlash);
+            if (_muzzleFlashFallback == null)
+            {
+                _muzzleFlashVFX = _muzzleFlashInstance.GetComponentInChildren<VisualEffect>();
+                _muzzleFlashVFX.Stop(); // ensure it's not playing on start
+            }
 
             if (_weaponRoot != null)
             {
@@ -118,6 +123,12 @@ namespace MyFPS.Weapons
         /// </summary>
         private IEnumerator WarmUpRoutine()
         {
+            if (_muzzleFlashVFX == null) // particle fallback: nothing to warm up, and shrinking wouldn't hide it
+            {
+                _hitscanHandler?.WarmUpDecal(_camera.transform);
+                yield break;
+            }
+
             // Shrink the flash so the warm-up frame is invisible
             Transform flash = _muzzleFlashInstance.transform;
             Vector3 flashScale = flash.localScale;
@@ -336,7 +347,13 @@ namespace MyFPS.Weapons
 
         private void SpawnMuzzleFlash()
         {
-            if (_muzzleFlashVFX != null)
+            if (_muzzleFlashFallback != null)
+            {
+                // Restart, so rapid fire re-flashes every shot
+                _muzzleFlashFallback.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                _muzzleFlashFallback.Play(true);
+            }
+            else if (_muzzleFlashVFX != null)
             {
                 _muzzleFlashVFX.Play();
             }

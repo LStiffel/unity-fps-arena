@@ -74,6 +74,7 @@ namespace MyFPS.Combat
         private BulletTrail _trail;
         private readonly RaycastHit[] _hitBuffer = new RaycastHit[16];
         private VisualEffect _muzzleFlashVFX;
+        private ParticleSystem _muzzleFlashFallback; // used instead of the VFX Graph where it can't run (WebGL)
         private Transform _muzzleFlashTransform;
 
         void Awake()
@@ -87,8 +88,12 @@ namespace MyFPS.Combat
             {
                 GameObject flash = Instantiate(_muzzleFlashPrefab, _muzzleTransform);
                 _muzzleFlashTransform = flash.transform;
-                _muzzleFlashVFX = flash.GetComponentInChildren<VisualEffect>();
-                if (_muzzleFlashVFX != null) _muzzleFlashVFX.Stop(); // don't play on spawn
+                _muzzleFlashFallback = VfxFallback.Apply(flash, VfxFallback.Style.MuzzleFlash);
+                if (_muzzleFlashFallback == null)
+                {
+                    _muzzleFlashVFX = flash.GetComponentInChildren<VisualEffect>();
+                    if (_muzzleFlashVFX != null) _muzzleFlashVFX.Stop(); // don't play on spawn
+                }
             }
         }
 
@@ -205,11 +210,19 @@ namespace MyFPS.Combat
             }
 
             _trail.Show(this, origin, endPoint);
-            if (_muzzleFlashVFX != null)
+            if (_muzzleFlashTransform != null)
             {
                 // Set every shot so the offset can be tuned live in Play mode
                 _muzzleFlashTransform.localRotation = Quaternion.Euler(_muzzleFlashRotationOffset);
-                _muzzleFlashVFX.Play();
+                if (_muzzleFlashFallback != null)
+                {
+                    _muzzleFlashFallback.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    _muzzleFlashFallback.Play(true);
+                }
+                else if (_muzzleFlashVFX != null)
+                {
+                    _muzzleFlashVFX.Play();
+                }
             }
         }
 
