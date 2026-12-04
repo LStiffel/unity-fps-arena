@@ -11,6 +11,7 @@ namespace MyFPS.Combat
     ///   Idle ──(round starts)──► Reposition ⇄ Combat ──(magazine empty)──► Reload ──► Combat / Reposition
     ///
     /// Turns hostile when RoundManager starts a round (or immediately with Start Hostile, for testing).
+    /// With Wait For Trigger it ignores the round and waits for TriggerHostile() (EnemyTriggerZone) or for a hit.
     /// All gameplay numbers come from the EnemyProfile asset.
     /// </summary>
     [RequireComponent(typeof(HealthComponent))]
@@ -26,6 +27,8 @@ namespace MyFPS.Combat
         [Header("Behaviour")]
         // For testing without a RoundManager: skips Idle and goes hostile on spawn.
         [SerializeField] private bool _startHostile;
+        // Ignores RoundManager: stays idle until TriggerHostile() is called (EnemyTriggerZone) or it gets hit.
+        [SerializeField] private bool _waitForTrigger;
 
         [Header("Debug")]
         [SerializeField] private bool _logDamage;
@@ -109,13 +112,13 @@ namespace MyFPS.Combat
         private void OnEnable()
         {
             s_active.Add(this);
-            RoundManager.RoundStarted += TriggerHostile;
+            if (!_waitForTrigger) RoundManager.RoundStarted += TriggerHostile;
         }
 
         private void Start()
         {
             // Spawned mid-round (later waves) or testing without a round: go straight in
-            if (_startHostile || RoundManager.RoundInProgress)
+            if (_startHostile || (!_waitForTrigger && RoundManager.RoundInProgress))
                 TriggerHostile();
         }
 
@@ -176,6 +179,9 @@ namespace MyFPS.Combat
 
         private void HandleHealthChanged(float current, float max)
         {
+            // An idle enemy that gets shot fights back instead of waiting for its trigger
+            if (current > 0f && current < max) TriggerHostile();
+
             if (_logDamage)
                 Debug.Log($"{name} HP: {current}/{max}");
         }
