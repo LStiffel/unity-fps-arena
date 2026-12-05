@@ -137,11 +137,20 @@ public class PlayerMotor : MonoBehaviour
         crouching = !crouching;
         crouchTimer = 0f;
         lerpCrouch = true;
+        // No running while crouched: crouching cancels an active sprint
+        if (crouching) SetSprinting(false);
     }
 
     public void Sprint()
     {
-        sprinting = !sprinting;
+        // Sprint is ignored while crouched
+        if (crouching) return;
+        SetSprinting(!sprinting);
+    }
+
+    private void SetSprinting(bool value)
+    {
+        sprinting = value;
         playerSpeed = sprinting ? _baseSpeed * _sprintMultiplier : _baseSpeed;
     }
 
