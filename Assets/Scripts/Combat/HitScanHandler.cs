@@ -81,6 +81,11 @@ namespace MyFPS.Weapons
         {
             GameObject decal = Instantiate(data.bulletHolePrefab);
 
+            // WebGL: swap the impact VFX Graph for particles that play when the pool enables the decal.
+            // Start inactive so a freshly created decal plays too on its first Get.
+            if (VfxFallback.Apply(decal, VfxFallback.Style.ImpactSparks) != null)
+                decal.SetActive(false);
+
             if (decal.TryGetComponent(out DecalProjector projector) && projector.material != null)
             {
                 if (projector.material.HasColor(BaseColorId))

@@ -86,6 +86,13 @@ public class InputManager : MonoBehaviour
         SetADS(aiming);
     }
 
+    /// <summary>Turns gameplay actions off/on without disabling the component (ClickToPlay pause).</summary>
+    public void SetGameplayInputEnabled(bool on)
+    {
+        if (on) onFoot.Enable();
+        else onFoot.Disable();
+    }
+
     private void OnEnable() => onFoot.Enable();
     private void OnDisable() => onFoot.Disable();
 }
