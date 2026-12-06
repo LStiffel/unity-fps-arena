@@ -56,6 +56,17 @@
         updateBannerVisibility();
       }
 
+      // The game is fill-rate bound: its cost grows with the number of pixels drawn. Going fullscreen on a 1440p or
+      // 4K monitor (or a laptop at 150-200% scaling) multiplies that by 2-4x and the frame rate drops. Cap the
+      // backbuffer at about 1080p worth of pixels; the browser stretches it to the screen. Recomputed on every
+      // resize, because the canvas grows when itch's fullscreen button is pressed.
+      var MAX_RENDER_PIXELS = 1920 * 1080;
+      function renderPixelRatio() {
+        var dpr = window.devicePixelRatio || 1;
+        var cssPixels = Math.max(1, canvas.clientWidth * canvas.clientHeight);
+        return Math.min(dpr, Math.sqrt(MAX_RENDER_PIXELS / cssPixels));
+      }
+
       var buildUrl = "Build";
       var loaderUrl = buildUrl + "/{{{ LOADER_FILENAME }}}";
       var config = {
@@ -76,9 +87,7 @@
         productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
         productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
         showBanner: unityShowBanner,
-        // A full-screen canvas on a high-DPI screen (laptop at 150-200% scaling, 4K monitor) means rendering
-        // 2-4x the pixels. Cap the ratio so fullscreen stays playable on ordinary hardware.
-        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
+        devicePixelRatio: renderPixelRatio(),
       };
 
       document.querySelector("#unity-loading-bar").style.display = "block";
@@ -90,6 +99,10 @@
           document.querySelector("#unity-progress-bar-full").style.width = 100 * progress + "%";
         }).then((unityInstance) => {
           document.querySelector("#unity-loading-bar").style.display = "none";
+          // Unity reads Module.devicePixelRatio each frame when it sizes the backbuffer
+          function updatePixelRatio() { unityInstance.Module.devicePixelRatio = renderPixelRatio(); }
+          window.addEventListener("resize", updatePixelRatio);
+          document.addEventListener("fullscreenchange", updatePixelRatio);
         }).catch((message) => {
           alert(message);
         });
