@@ -40,6 +40,7 @@ namespace MyFPS.Weapons
         private Quaternion _weaponRootDefaultRot;
         private float _adsProgress;
         private Coroutine _burstCoroutine;
+        private bool _dryFired;   // empty click already played for this trigger pull
 
         private static readonly int FireHash = Animator.StringToHash("Fire");
         private static readonly int IsReloadingHash = Animator.StringToHash("IsReloading");
@@ -167,6 +168,8 @@ namespace MyFPS.Weapons
         /// <summary>Call on fire button press (down event).</summary>
         public void OnFirePressed()
         {
+            _dryFired = false; // new trigger pull: allow one empty click
+
             switch (_data.fireMode)
             {
                 case FireMode.SemiAuto:
@@ -174,7 +177,10 @@ namespace MyFPS.Weapons
                     TryFire();
                     break;
                 case FireMode.Burst:
-                    if (_state == WeaponState.Ready)
+                    if (_state != WeaponState.Ready) break;
+                    if (_currentAmmo <= 0)
+                        DryFire();
+                    else
                         _burstCoroutine = StartCoroutine(BurstRoutine());
                     break;
             }
@@ -210,12 +216,20 @@ namespace MyFPS.Weapons
 
             if (_currentAmmo <= 0)
             {
-                PlaySound(_data.emptyClickSound);
-                OnEmptyClick?.Invoke();
+                DryFire();
                 return;
             }
 
             ExecuteShot();
+        }
+
+        /// <summary>One dry click per trigger pull: holding fire on an empty full-auto doesn't repeat it.</summary>
+        private void DryFire()
+        {
+            if (_dryFired) return;
+            _dryFired = true;
+            PlaySound(_data.emptyClickSound);
+            OnEmptyClick?.Invoke();
         }
 
         private void ExecuteShot()

@@ -21,4 +21,6 @@ The mixer is `Assets/Audio/Main.mixer`.
 | --- | --- | --- | --- |
 | `Ambience/DesertWind.wav` | Arena wind loop | Original, synthesized by `Tools/Audio/generate_desert_wind.py` | CC0 (project original) |
 | `UI/Hit.wav`, `UI/Headshot.wav`, `UI/Kill.wav` | Hitmarker sounds | Original, synthesized by `Assets/Editor/HitSoundGenerator.cs` | CC0 (project original) |
-| `SFX_Assault Single Shot`, `Equip` (not in the repo) | Player fire sound, stand-in reload | Stylized Weapon Pack, Unity Asset Store | Standard Unity Asset Store EULA (use in builds allowed, the files can't be redistributed, so they are git-ignored) |
+| `Weapons/RifleEmptyClick.wav` | Player rifle dry-fire click | Original, synthesized by `Tools/Audio/generate_weapon_sounds.py` | CC0 (project original) |
+| `Weapons/RifleReload.wav` | Player rifle reload (2.0 s, timed to the AK74 `reloadTime`) | Original, synthesized by `Tools/Audio/generate_weapon_sounds.py` | CC0 (project original) |
+| `SFX_Assault Single Shot` (not in the repo) | Player fire sound | Stylized Weapon Pack, Unity Asset Store | Standard Unity Asset Store EULA (use in builds allowed, the files can't be redistributed, so they are git-ignored) |
