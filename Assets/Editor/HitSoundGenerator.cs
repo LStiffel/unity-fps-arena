@@ -13,7 +13,7 @@ namespace MyFPS.Combat.Editor
     /// </summary>
     public static class HitSoundGenerator
     {
-        public const string Folder = "Assets/Audio/HitFeedback";
+        public const string Folder = "Assets/Audio/UI";
         public const string HitPath = Folder + "/Hit.wav";
         public const string HeadPath = Folder + "/Headshot.wav";
         public const string KillPath = Folder + "/Kill.wav";
