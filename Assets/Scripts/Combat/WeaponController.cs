@@ -4,6 +4,7 @@ using UnityEngine.Events;
 using UnityEngine.VFX;
 using MyFPS.Feel;
 using MyFPS.Combat;
+using MyFPS.Audio;
 
 namespace MyFPS.Weapons
 {
@@ -87,6 +88,7 @@ namespace MyFPS.Weapons
             _recoilSystem = GetComponentInParent<RecoilSystem>();
             _sway = GetComponent<WeaponSway>();
             _animator = GetComponentInChildren<Animator>();
+            GameAudio.Route(_audioSource, AudioChannel.Weapons);
             _muzzleFlashInstance = Instantiate(_data.muzzleFlashPrefab, _muzzlePoint.position, _muzzlePoint.rotation, _muzzlePoint);
             _muzzleFlashFallback = VfxFallback.Apply(_muzzleFlashInstance, VfxFallback.Style.MuzzleFlash);
             if (_muzzleFlashFallback == null)

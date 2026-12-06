@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using MyFPS.Combat;
+using MyFPS.Audio;
 
 namespace MyFPS.UI
 {
@@ -55,6 +56,7 @@ namespace MyFPS.UI
             _audio = gameObject.AddComponent<AudioSource>();
             _audio.playOnAwake = false;
             _audio.spatialBlend = 0f;
+            GameAudio.Route(_audio, AudioChannel.UI);
         }
 
         private void OnEnable()  => HitFeedback.OnPlayerHit += HandleHit;
