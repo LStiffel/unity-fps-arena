@@ -65,5 +65,15 @@ namespace MyFPS.Weapons
 
         /// <summary>Fire interval in seconds derived from rounds-per-minute.</summary>
         public float FireInterval => 60f / fireRate;
+
+#if UNITY_EDITOR
+        // The reload sound is one clip timed to the whole reload: warn when the two drift apart
+        private void OnValidate()
+        {
+            if (reloadSound != null && Mathf.Abs(reloadSound.length - reloadTime) > 0.1f)
+                Debug.LogWarning($"{name}: reload sound '{reloadSound.name}' lasts {reloadSound.length:0.00} s " +
+                                 $"but reloadTime is {reloadTime:0.00} s", this);
+        }
+#endif
     }
 }

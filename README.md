@@ -69,6 +69,6 @@ Docs/Cards/         design cards (Why / What / How)
 1. Open the folder with **Unity 6000.4.2f1** (or a newer 6000.4 version)
 2. Open `Assets/Scenes/SampleScene.unity` and press Play
 
-**Note:** the third-party art packs (weapon models and environment / texture packs from the Unity Asset Store and devassets.com) are **not included** in this repository, because their licenses don't allow redistributing them. Some props and weapon meshes will show up as missing in the editor, but all the code and the scenes are here.
+**Note:** the third-party art packs (weapon models and environment / texture packs from the Unity Asset Store and devassets.com) are **not included** in this repository, because their licenses don't allow redistributing them. Some props and weapon meshes will show up as missing in the editor, but all the code and the scenes are here. The weapon sounds come from Asset Store packs too: after importing them, run `python Tools/Audio/build_weapon_sounds.py` to rebuild the player rifle's empty click and reload (see `Assets/Audio/CREDITS.md`).
 
 Controls: WASD to move, mouse to look, Shift to sprint, Ctrl to crouch, Space to jump, left click to shoot, right click to aim, R to reload, E to interact.
