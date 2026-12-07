@@ -228,7 +228,7 @@ namespace MyFPS.Weapons
         {
             if (_dryFired) return;
             _dryFired = true;
-            PlaySound(_data.emptyClickSound);
+            PlaySound(_data.emptyClickSound, _data.emptyClickVolume);
             OnEmptyClick?.Invoke();
         }
 
@@ -298,7 +298,7 @@ namespace MyFPS.Weapons
         {
             _state = WeaponState.Reloading;
             OnReloadStart?.Invoke();
-            PlaySound(_data.reloadSound);
+            PlaySound(_data.reloadSound, _data.reloadVolume);
             if (_animator != null)
                 _animator.SetBool(IsReloadingHash, true);
 
@@ -354,11 +354,11 @@ namespace MyFPS.Weapons
             _audioSource.PlayOneShot(clip);
         }
 
-        private void PlaySound(AudioClip clip)
+        private void PlaySound(AudioClip clip, float volume)
         {
             if (clip == null) return;
             _audioSource.pitch = 1f;
-            _audioSource.PlayOneShot(clip);
+            _audioSource.PlayOneShot(clip, volume);
         }
 
         private void SpawnMuzzleFlash()

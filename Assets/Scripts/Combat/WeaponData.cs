@@ -54,7 +54,9 @@ namespace MyFPS.Weapons
         [Header("Audio")]
         [SerializeField] public AudioClip[] fireSounds;        // randomly picked per shot
         [SerializeField] public AudioClip reloadSound;
+        [SerializeField, Range(0f, 1f)] public float reloadVolume = 0.5f;      // heard without gunfire around: keep it under the shots
         [SerializeField] public AudioClip emptyClickSound;
+        [SerializeField, Range(0f, 1f)] public float emptyClickVolume = 0.5f;
 
         [Header("VFX")]
         [SerializeField] public GameObject muzzleFlashPrefab;
