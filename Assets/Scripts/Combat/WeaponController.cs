@@ -351,7 +351,7 @@ namespace MyFPS.Weapons
             if (_data.fireSounds == null || _data.fireSounds.Length == 0) return;
             AudioClip clip = _data.fireSounds[Random.Range(0, _data.fireSounds.Length)];
             _audioSource.pitch = Random.Range(0.95f, 1.05f); // slight variation per shot
-            _audioSource.PlayOneShot(clip);
+            _audioSource.PlayOneShot(clip, _data.fireVolume);
         }
 
         private void PlaySound(AudioClip clip, float volume)

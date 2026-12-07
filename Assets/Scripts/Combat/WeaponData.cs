@@ -53,8 +53,9 @@ namespace MyFPS.Weapons
 
         [Header("Audio")]
         [SerializeField] public AudioClip[] fireSounds;        // randomly picked per shot
+        [SerializeField, Range(0f, 1f)] public float fireVolume = 1f;
         [SerializeField] public AudioClip reloadSound;
-        [SerializeField, Range(0f, 1f)] public float reloadVolume = 0.5f;      // heard without gunfire around: keep it under the shots
+        [SerializeField, Range(0f, 1f)] public float reloadVolume = 0.5f;
         [SerializeField] public AudioClip emptyClickSound;
         [SerializeField, Range(0f, 1f)] public float emptyClickVolume = 0.5f;
 

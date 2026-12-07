@@ -42,10 +42,11 @@ MonoBehaviour:
   adsPosition: {x: 0, y: -0.045, z: 0}
   fireSounds:
   - {fileID: 8300000, guid: 0e5ec5d798406aa4699be8c44dd7599f, type: 3}
+  fireVolume: 0.5
   reloadSound: {fileID: 8300000, guid: 21073c0817884347848aa09079da9601, type: 3}
-  reloadVolume: 0.4
+  reloadVolume: 0.7
   emptyClickSound: {fileID: 8300000, guid: 5f1ee74fe65a4d0689895a3606329ca7, type: 3}
-  emptyClickVolume: 0.5
+  emptyClickVolume: 0.7
   muzzleFlashPrefab: {fileID: 5072849117184776132, guid: 36e737ea2239c1d428f826c2abd4d447, type: 3}
   bulletHolePrefab: {fileID: 7646679404407828205, guid: c768016b435b2c7408ec5a6740d36b5b, type: 3}
   bulletHoleColor: {r: 0.9843137, g: 0.0020005612, b: 0, a: 1}
